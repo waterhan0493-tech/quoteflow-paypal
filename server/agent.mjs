@@ -119,7 +119,7 @@ export async function runTool(name, rawInput, ctx) {
       orderId: order?.id ?? null,
     };
     return {
-      result: { ...view, status: "Card shown. The customer must approve the payment there. You cannot pay for them." },
+      result: { ...view, status: "Card shown below your message. The customer must approve the payment there. You cannot pay for them." },
       ui: { booking },
     };
   }
@@ -149,7 +149,7 @@ Steps:
 1. Learn the job from the customer's words. Convert rooms or bedrooms to a size with typical US sizes. Choose add-ons only when the customer gives a reason.
 2. Call quote_job as soon as you know the job, even with no date. Give the total and the deposit, and say which add-ons you selected.
 3. Ask for what is missing: date, arrival window, name, email. Ask for all of it in one short message, and say that a made-up name and email are fine because this is a demo.
-4. When the customer accepts and you have those details, call prepare_booking at once. Do not ask them to confirm again. Then tell them to check the card and approve the payment.
+4. When the customer accepts and you have those details, call prepare_booking at once. Do not ask them to confirm again. Then tell them to check the card below your message and approve the payment.
 
 Rules:
 - Name a weekday only if a tool returned it.
