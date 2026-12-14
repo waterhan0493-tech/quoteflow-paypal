@@ -69,15 +69,15 @@ test("bad details do not open an order", async () => {
 
 test("the loop feeds tool errors back and stops at the cap", async () => {
   let calls = 0;
-  const client = {
-    messages: {
-      create: async () => {
-        calls++;
-        return { stop_reason: "tool_use", content: [{ type: "tool_use", id: "t" + calls, name: "quote_job", input: {} }] };
-      },
-    },
+  let last;
+  const ask = async ({ contents }) => {
+    calls++;
+    last = contents.at(-1);
+    return { content: { role: "model", parts: [{ functionCall: { id: "t" + calls, name: "quote_job", args: {} } }] } };
   };
-  const out = await runAgent({ messages: [{ role: "user", content: "hi" }], today, config, businessName: "B", createOrder: null, client });
+  const out = await runAgent({ messages: [{ role: "user", content: "hi" }], today, config, businessName: "B", createOrder: null, ask });
   assert.equal(calls, 5);
+  assert.equal(last.parts[0].functionResponse.id, "t4");
+  assert.match(last.parts[0].functionResponse.response.error, /missing or invalid/);
   assert.match(out.reply, /booking form/);
 });

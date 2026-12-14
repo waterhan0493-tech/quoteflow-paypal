@@ -1,9 +1,9 @@
-// Booking agent: a Claude tool loop that quotes a job and prepares a PayPal deposit order.
-// Claude never sets a price and never moves money: tools price with the server's rules,
+// Booking agent: a Gemini tool loop that quotes a job and prepares a PayPal deposit order.
+// The model never sets a price and never moves money: tools price with the server's rules,
 // and the customer approves the order in PayPal.
 import { z } from "zod";
 import { ARRIVAL_WINDOWS, BOOKABLE_DAYS } from "../src/lib/schedule.ts";
-import { AI_MODEL, getClient } from "./aiQuote.mjs";
+import { generate, textOf } from "./gemini.mjs";
 import { quoteFor } from "./pricing.mjs";
 
 const MAX_TOOL_ROUNDS = 5;
@@ -43,13 +43,13 @@ export const TOOLS = [
   {
     name: "quote_job",
     description: "Calculates the exact price of a job. Call this before you tell the customer any amount.",
-    input_schema: { type: "object", properties: jobProperties, required: ["size", "addOnIds", "frequency"] },
+    parametersJsonSchema: { type: "object", properties: jobProperties, required: ["size", "addOnIds", "frequency"] },
   },
   {
     name: "prepare_booking",
     description:
       "Opens a PayPal order for the deposit and shows the customer a card to approve it. Call this only after the customer accepted the price and gave a date, an arrival window, a name and an email.",
-    input_schema: {
+    parametersJsonSchema: {
       type: "object",
       properties: {
         ...jobProperties,
@@ -98,7 +98,7 @@ const quoteView = (q, date) => ({
   balance: q.balance,
 });
 
-/** Runs one tool. Returns what Claude reads, and what the booking page shows. Throws on bad input. */
+/** Runs one tool. Returns what the model reads, and what the booking page shows. Throws on bad input. */
 export async function runTool(name, rawInput, ctx) {
   if (name === "quote_job") {
     const input = JobInput.parse(rawInput);
@@ -148,7 +148,7 @@ A deposit is due now and comes off the final bill. The customer pays the balance
 Steps:
 1. Learn the job from the customer's words. Convert rooms or bedrooms to a size with typical US sizes. Choose add-ons only when the customer gives a reason.
 2. Call quote_job as soon as you know the job, even with no date. Give the total and the deposit, and say which add-ons you selected.
-3. Ask for what is missing: date, arrival window, name, email. Ask for all of it in one short message.
+3. Ask for what is missing: date, arrival window, name, email. Ask for all of it in one short message, and say that a made-up name and email are fine because this is a demo.
 4. When the customer accepts and you have those details, call prepare_booking at once. Do not ask them to confirm again. Then tell them to check the card and approve the payment.
 
 Rules:
@@ -160,46 +160,40 @@ Rules:
 }
 
 /** One customer turn: runs the tool loop and returns the reply and any cards to show. */
-export async function runAgent({ messages, today, slug, businessName, config, createOrder, client = getClient() }) {
+export async function runAgent({ messages, today, slug, businessName, config, createOrder, ask = generate }) {
   // Keep a wrong browser clock from opening dates the server would not offer.
   const serverToday = new Date().toISOString().slice(0, 10);
   const safeToday = Math.abs(new Date(today) - new Date(serverToday)) <= 86_400_000 ? today : serverToday;
   const ctx = { slug, config, today: safeToday, createOrder };
-  const history = messages.map((m) => ({ role: m.role, content: m.content }));
+  const history = messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
   const ui = {};
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const response = await client.messages.create({
-      model: AI_MODEL,
-      max_tokens: 1024,
+    const { content } = await ask({
       system: systemPrompt({ businessName, config, today: safeToday }),
-      tools: TOOLS,
-      messages: history,
+      tools: [{ functionDeclarations: TOOLS }],
+      contents: history,
+      generationConfig: { maxOutputTokens: 2048 }, // thinking tokens count too
     });
-    if (response.stop_reason !== "tool_use") {
-      const reply = response.content
-        .filter((b) => b.type === "text")
-        .map((b) => b.text)
-        .join(" ")
-        .trim();
-      return { reply: reply || "Sorry, I did not catch that. Could you say it again?", ...ui };
+    const calls = content.parts.filter((p) => p.functionCall).map((p) => p.functionCall);
+    if (!calls.length) {
+      return { reply: textOf(content).trim() || "Sorry, I did not catch that. Could you say it again?", ...ui };
     }
-    history.push({ role: "assistant", content: response.content });
+    history.push(content); // unchanged: Gemini rejects a tool result when its thought signature is missing
     const results = [];
-    for (const block of response.content) {
-      if (block.type !== "tool_use") continue;
+    for (const { id, name, args } of calls) {
       try {
-        const out = await runTool(block.name, block.input, ctx);
+        const out = await runTool(name, args ?? {}, ctx);
         Object.assign(ui, out.ui);
-        results.push({ type: "tool_result", tool_use_id: block.id, content: JSON.stringify(out.result) });
+        results.push({ functionResponse: { id, name, response: { result: out.result } } });
       } catch (err) {
-        // Claude reads the problem and asks the customer. PayPal details stay in the log.
+        // The model reads the problem and asks the customer. PayPal details stay in the log.
         const message = err instanceof z.ZodError ? "Some details are missing or invalid." : err.status || err.issue ? "That could not be done." : err.message;
         if (err.issue) console.error("[agent] paypal failed:", err.status, err.issue, err.debugId || "");
-        results.push({ type: "tool_result", tool_use_id: block.id, is_error: true, content: message });
+        results.push({ functionResponse: { id, name, response: { error: message } } });
       }
     }
-    history.push({ role: "user", content: results });
+    history.push({ role: "user", parts: results });
   }
   return { reply: "I could not finish that. Please try the booking form.", ...ui };
 }

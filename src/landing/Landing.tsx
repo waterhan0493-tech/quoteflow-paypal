@@ -143,6 +143,9 @@ export function Landing() {
           <a href="https://github.com/waterhan0493-tech/quoteflow-paypal" target="_blank" rel="noreferrer" className="hover:underline">
             Open source under the MIT license
           </a>
+          <a href="/privacy" className="hover:underline">
+            Privacy
+          </a>
         </div>
       </footer>
     </div>

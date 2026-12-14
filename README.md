@@ -18,7 +18,7 @@ QuoteFlow gives each business one booking link. The customer describes the job i
 
 **For the customer**
 
-- AI quote assistant: Claude reads a plain sentence such as "3 bedroom house, need it tomorrow" and fills in the quote. The customer can check and change every option.
+- AI quote assistant: Gemini reads a plain sentence such as "3 bedroom house, need it tomorrow" and fills in the quote. The customer can check and change every option.
 - Booking agent: the customer can book the whole visit by chat. The agent asks for what is missing, prices the job, and opens a PayPal order for the customer to approve.
 - Itemized quote, arrival time selection, and an e-signature.
 - PayPal deposit of 25% of the total (minimum $10), with a receipt that shows the PayPal order number.
@@ -66,7 +66,7 @@ The server rejects a changed price, an order for different options, and an order
 
 ### The booking agent
 
-Claude runs a tool loop on the server (`server/agent.mjs`) with two tools. The agent has a limited role in the payment:
+Gemini runs a tool loop on the server (`server/agent.mjs`) with two tools. The agent has a limited role in the payment:
 
 | The agent can | The agent cannot |
 |---|---|
@@ -79,7 +79,7 @@ The customer sees a card with the amount, the date, and their details, and appro
 
 ## Tech stack
 
-React, TypeScript, Vite, and Tailwind in the browser. Express on Node.js 24 on the server, on Render. Supabase for the database and owner sign-in. PayPal Orders and Payments APIs. Claude Haiku 5.5 with structured output for the AI quote assistant, with per-IP and daily limits on calls.
+React, TypeScript, Vite, and Tailwind in the browser. Express on Node.js 24 on the server, on Render. Supabase for the database and owner sign-in. PayPal Orders and Payments APIs. Gemini 3.5 Flash-Lite (free tier) with structured output for the AI quote assistant and tool calls for the booking agent, with per-IP and daily limits on calls.
 
 ## Run locally
 
@@ -97,7 +97,7 @@ Every key is optional. Without one, that part runs in a local fallback:
 | Variable | Without it |
 |---|---|
 | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | Demo payment buttons instead of PayPal |
-| `ANTHROPIC_API_KEY` | The AI quote box says it is offline |
+| `GEMINI_API_KEY` | The AI quote box and the booking chat say they are offline |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Bookings live in server memory and reset on restart |
 | `SUPABASE_PUBLISHABLE_KEY` | The dashboard opens without sign-in |
 | `DEMO_OWNER_PASSWORD` | No "Use the demo account" button |
@@ -106,7 +106,9 @@ To keep data in Supabase, create a project and run [`supabase/schema.sql`](supab
 
 With sign-in on, `/dashboard` asks owners to sign in or create an account. A new account gets its own booking page at `/b/<business-name>`.
 
-Pages: `/` overview, `/b/sparkle-co` customer booking page, `/dashboard` owner dashboard, `/pay/<booking id>` balance payment.
+Pages: `/` overview, `/b/sparkle-co` customer booking page, `/dashboard` owner dashboard, `/pay/<booking id>` balance payment, `/privacy` what the demo stores and sends to Google.
+
+The AI uses the free tier of the Gemini API. The Gemini terms require paid use for visitors in the EEA, Switzerland, and the UK, so the server turns the AI off there. The booking form still works.
 
 ## Testing with the PayPal sandbox
 

@@ -4,10 +4,11 @@
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AiQuoteRequest, aiConfigured, suggestQuote, AI_MODEL } from "./aiQuote.mjs";
+import { AiQuoteRequest, suggestQuote } from "./aiQuote.mjs";
 import { AgentRequest, runAgent } from "./agent.mjs";
 import { createAuth } from "./auth.mjs";
 import { createDb } from "./db.mjs";
+import { AI_MODEL, aiBlockedIn, aiConfigured } from "./gemini.mjs";
 import {
   PayPalError,
   captureApprovedOrder,
@@ -66,6 +67,15 @@ function aiLimit(ip) {
   return null;
 }
 
+/** Why the AI cannot serve this visitor, or null. */
+function aiOff(req) {
+  if (!aiConfigured()) return "The AI assistant is offline right now.";
+  if (aiBlockedIn(req.get("cf-ipcountry"))) {
+    return "The AI assistant is not available in your region. The booking form works as usual.";
+  }
+  return null;
+}
+
 function limitWrites(req, res, next) {
   if (overLimit(writeHits, req.ip || "unknown", 30)) {
     return res.status(429).json({ error: "rate_limited", message: "Too many requests. Please wait a minute." });
@@ -106,9 +116,8 @@ app.post("/api/ai-quote", async (req, res) => {
   if (!input.success) {
     return res.status(400).json({ error: "bad_request", message: "Describe the job in 3 to 600 characters." });
   }
-  if (!aiConfigured()) {
-    return res.status(503).json({ error: "ai_unavailable", message: "The AI assistant is offline right now." });
-  }
+  const off = aiOff(req);
+  if (off) return res.status(503).json({ error: "ai_unavailable", message: off });
   const limited = aiLimit(req.ip || "unknown");
   if (limited) {
     return res.status(429).json({
@@ -121,12 +130,12 @@ app.post("/api/ai-quote", async (req, res) => {
   }
   try {
     const result = await suggestQuote(input.data);
-    console.log(`[ai-quote] ok ${result.usage.inputTokens}+${result.usage.outputTokens} tokens (${usedToday}/${DAILY_LIMIT} today)`);
+    console.log(`[ai-quote] ok ${result.usage.inputTokens}+${result.usage.outputTokens} tokens (${usedToday}/${DAILY_LIMIT} today, country ${req.get("cf-ipcountry") || "unknown"})`);
     res.json(result);
   } catch (err) {
     const code = err && typeof err === "object" && "code" in err ? err.code : undefined;
-    // Status and type only (for example "401 authentication_error"); never the request or the key.
-    console.error("[ai-quote] failed:", code || [err?.status, err?.error?.error?.type || err?.message].filter(Boolean).join(" "));
+    // Status and reason only (for example "429 RESOURCE_EXHAUSTED"); never the request or the key.
+    console.error("[ai-quote] failed:", code || [err?.status, err?.message].filter(Boolean).join(" "));
     const message =
       code === "ai_refused" || code === "ai_bad_output"
         ? err.message
@@ -321,14 +330,13 @@ api.get("/:slug/bookings", requireOwner, async (req, res) => {
   res.json({ bookings: await db.listBookings(req.slug) });
 });
 
-// The booking agent: Claude quotes with the server's prices and can open a PayPal deposit order.
+// The booking agent: Gemini quotes with the server's prices and can open a PayPal deposit order.
 // The customer still approves the order; the normal booking route below captures it.
 api.post("/:slug/agent", async (req, res) => {
   const input = AgentRequest.safeParse(req.body);
   if (!input.success) return res.status(400).json({ error: "bad_request", message: "That message could not be sent." });
-  if (!aiConfigured()) {
-    return res.status(503).json({ error: "ai_unavailable", message: "The AI assistant is offline right now." });
-  }
+  const off = aiOff(req);
+  if (off) return res.status(503).json({ error: "ai_unavailable", message: off });
   const found = await configFor(req.slug);
   if (!found) return res.status(404).json({ error: "not_found", message: "No such business." });
   const limited = aiLimit(req.ip || "unknown");
@@ -358,7 +366,7 @@ api.post("/:slug/agent", async (req, res) => {
       })
     );
   } catch (err) {
-    console.error("[agent] failed:", err?.code || [err?.status, err?.error?.error?.type || err?.message].filter(Boolean).join(" "));
+    console.error("[agent] failed:", err?.code || [err?.status, err?.message].filter(Boolean).join(" "));
     res.status(502).json({ error: "ai_error", message: "The assistant is unavailable. Please use the booking form." });
   }
 });

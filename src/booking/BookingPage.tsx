@@ -704,11 +704,16 @@ function AskBox({
           className="w-full resize-none bg-transparent text-base leading-snug outline-none placeholder:text-[#8593A8]"
         />
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-muted">AI reads this and fills in the quote.</span>
+          <span className="text-xs text-muted">
+            Google AI reads this and fills in the quote. Leave out personal details.{" "}
+            <a href="/privacy" target="_blank" className="underline">
+              Privacy
+            </a>
+          </span>
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-extrabold text-white bg-brand hover:bg-brand-dark disabled:opacity-70"
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-extrabold text-white bg-brand hover:bg-brand-dark disabled:opacity-70"
           >
             {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {loading ? "Reading…" : "Build my quote"}

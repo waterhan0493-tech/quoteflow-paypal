@@ -89,7 +89,7 @@ export function BookingAgent({ slug, config, onExit }: { slug: string; config: I
 
   return (
     <div className="min-h-screen bg-white text-ink">
-      <div className="max-w-[560px] lg:max-w-[1000px] mx-auto px-5 lg:px-8 pb-28 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10 lg:items-start">
+      <div className="max-w-[560px] lg:max-w-[1000px] mx-auto px-5 lg:px-8 pb-36 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10 lg:items-start">
         <div className="min-w-0">
         <header className="sticky top-0 z-10 bg-white py-3 flex items-center justify-between gap-3">
           <button
@@ -147,7 +147,7 @@ export function BookingAgent({ slug, config, onExit }: { slug: string; config: I
               {error}
             </p>
           )}
-          <div ref={end} className="scroll-mb-28" />
+          <div ref={end} className="scroll-mb-36" />
         </div>
         </div>
 
@@ -166,7 +166,13 @@ export function BookingAgent({ slug, config, onExit }: { slug: string; config: I
 
       {!booked && (
         <form onSubmit={send} className="fixed bottom-0 inset-x-0 bg-white border-t border-line">
-          <div className="max-w-[560px] lg:max-w-[1000px] mx-auto px-5 lg:pl-8 lg:pr-[412px] pt-3 pb-[max(16px,env(safe-area-inset-bottom))] flex gap-2">
+          <p className="max-w-[560px] lg:max-w-[1000px] mx-auto px-5 lg:pl-8 lg:pr-[412px] pt-2 text-xs text-muted">
+            Use a made-up name and email. Google AI reads this chat.{" "}
+            <a href="/privacy" target="_blank" className="underline">
+              Privacy
+            </a>
+          </p>
+          <div className="max-w-[560px] lg:max-w-[1000px] mx-auto px-5 lg:pl-8 lg:pr-[412px] pt-2 pb-[max(16px,env(safe-area-inset-bottom))] flex gap-2">
             <label htmlFor="qf-chat" className="sr-only">
               Message
             </label>
