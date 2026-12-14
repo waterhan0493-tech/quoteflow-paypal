@@ -147,6 +147,8 @@ The first version of QuoteFlow was built on October 13-18, 2026, with no payment
 - A server, a database, and owner accounts, so each business has its own booking page.
 - New customer booking, owner dashboard, balance, and landing pages.
 
+On December 14, 2026, after the submission, the AI moved from Claude Haiku 5.5 to the free tier of Gemini 3.5 Flash-Lite. The AI features stayed the same.
+
 ## License
 
 [MIT](LICENSE)
