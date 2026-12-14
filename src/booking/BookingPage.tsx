@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Loader2, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Loader2, ShieldCheck } from "lucide-react";
 import type { IndustryConfig } from "@/data/industries";
 import { createDepositOrder, createQuote, type ApprovedPayment, type QuoteRecord } from "@/lib/store";
 import { ApiError } from "@/lib/api";
-import { paymentNotice, usePublicConfig } from "@/lib/config";
+import { usePublicConfig } from "@/lib/config";
 import { loadBusinessConfig } from "@/lib/business";
 import { FREQUENCY_OPTIONS, formatMoney, priceQuote, type Frequency, type Urgency } from "@/lib/pricing";
 import { requestAiQuote } from "@/lib/aiQuote";
 import { depositFor } from "@/lib/deposit";
 import { ARRIVAL_WINDOWS, BOOKABLE_DAYS } from "@/lib/schedule";
-import { PaymentButtons } from "@/components/PaymentButtons";
+import { PaymentButtons, PaymentNotice } from "@/components/PaymentButtons";
 import { SignaturePad } from "@/components/customer/SignaturePad";
 import { BookingAgent } from "./BookingAgent";
 
@@ -428,12 +428,7 @@ function BookingFlow({ slug, config }: { slug: string; config: IndustryConfig })
         {step === "deposit" && (
           <div className="space-y-4 pt-2">
             <h1 className="text-[28px] leading-[1.1] font-black tracking-tight">Pay the deposit</h1>
-            {publicConfig && paymentNotice(publicConfig) && (
-              <div className="bg-[#FFF4CC] text-[#6B4E00] text-xs font-bold px-3 py-2 rounded-[10px] flex gap-2 items-center">
-                <Lock className="w-[15px] h-[15px]" />
-                {paymentNotice(publicConfig)}
-              </div>
-            )}
+            {publicConfig && <PaymentNotice config={publicConfig} />}
             <div className="lg:hidden rounded-[18px] border border-line p-5 space-y-3.5">
               <div className="flex justify-between items-baseline text-[13px] text-muted gap-3">
                 <span>

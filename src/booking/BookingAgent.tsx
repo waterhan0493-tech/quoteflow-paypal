@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import type { IndustryConfig } from "@/data/industries";
-import { PaymentButtons } from "@/components/PaymentButtons";
+import { PaymentButtons, PaymentNotice } from "@/components/PaymentButtons";
 import { ApiError, api } from "@/lib/api";
 import { usePublicConfig } from "@/lib/config";
 import { formatMoney } from "@/lib/pricing";
@@ -298,6 +298,7 @@ function ApprovalCard({
         </span>
       </p>
       <Amounts quote={draft} />
+      {publicConfig && <PaymentNotice config={publicConfig} />}
       <label className="flex gap-2.5 items-start text-[13px]">
         <input
           type="checkbox"

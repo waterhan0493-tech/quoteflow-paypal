@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PayPalButtons, PayPalScriptProvider, usePayPalScriptReducer } from "@paypal/react-paypal-js";
 import { Loader2, Lock } from "lucide-react";
+import { paymentNotice, type PublicConfig } from "@/lib/config";
 import { formatMoney } from "@/lib/pricing";
 import type { ApprovedPayment } from "@/lib/store";
 
@@ -14,6 +15,27 @@ interface Props {
   createOrder: () => Promise<string>;
   /** The buyer approved. The server captures the payment when it saves it. */
   onApproved: (payment: ApprovedPayment) => void;
+}
+
+const TEST_ACCOUNT_URL = "https://github.com/waterhan0493-tech/quoteflow-paypal#testing-with-the-paypal-sandbox";
+
+/** The yellow notice above every test payment, with the way to a sandbox buyer account. */
+export function PaymentNotice({ config }: { config: PublicConfig }) {
+  const text = paymentNotice(config);
+  if (!text) return null;
+  return (
+    <div className="bg-[#FFF4CC] text-[#6B4E00] text-xs font-bold px-3 py-2 rounded-[10px] flex gap-2 items-center">
+      <Lock className="w-[15px] h-[15px] shrink-0" />
+      <span>
+        {text}{" "}
+        {config.paypalClientId && (
+          <a href={TEST_ACCOUNT_URL} target="_blank" rel="noreferrer" className="underline">
+            Get the test buyer account
+          </a>
+        )}
+      </span>
+    </div>
+  );
 }
 
 /** PayPal buttons for a server-created order, or a demo button when the server has no PayPal keys. */

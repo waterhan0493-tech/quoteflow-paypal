@@ -1,35 +1,61 @@
 # QuoteFlow + PayPal
 
-Instant quotes, AI-assisted estimates, and PayPal deposits for local service businesses (cleaning, landscaping, wedding photography).
+Instant quotes, AI-assisted estimates, and PayPal deposits for local service businesses. Built for the PayPal AI Hackathon 2026.
 
-Built for the PayPal AI Hackathon 2026.
+**[Live demo](https://quoteflow-2vql.onrender.com)** · **[Video (2 minutes)](https://youtu.be/97cbP8cz9NQ)** · **[Test account](#testing-with-the-paypal-sandbox)**
 
-**Live demo:** <https://quoteflow-2vql.onrender.com> (PayPal sandbox, no real money). The free server sleeps when idle, so the first page can take up to a minute to load.
+The first page can take up to a minute to load, because the free server sleeps when idle.
+
+## Testing with the PayPal sandbox
+
+All payments use test money. Pay with this **PayPal test buyer account**:
+
+Email
+
+```text
+sb-5ppaf53646428@personal.example.com
+```
+
+Password
+
+```text
+JLJJXx%3
+```
+
+**As the customer**
+
+1. Open the [booking page](https://quoteflow-2vql.onrender.com/b/sparkle-co).
+2. Choose one way to book:
+   - **Form:** describe the job and select **Build my quote**, or set the options by hand.
+   - **AI agent:** select **Or book the whole visit by chat**.
+3. Give a date, an arrival time, a name, and an email address. The form also needs a signature. Use a made-up name and email address, because the demo dashboard is shared.
+4. Tick the agreement box to show the payment buttons. Select **Pay with PayPal**, sign in with the test buyer account, and approve the payment.
+
+**As the business owner (optional)**
+
+1. Open the [dashboard](https://quoteflow-2vql.onrender.com/dashboard) and select **Use the demo account**. It needs no password.
+2. Select **Request balance**, open the link, and pay with the same test buyer account. The booking changes to paid in full.
+3. On a different booking, select **Cancel and refund**. The server refunds the deposit through PayPal.
+
+In the EEA, Switzerland, and the UK the AI is off, because the Gemini free tier does not cover them. Set the form options by hand there.
+
+## What it does
+
+A small service business quotes by hand, and a customer can cancel or not show up at no cost. QuoteFlow gives the business one booking link that ends in a paid deposit.
 
 ![QuoteFlow landing page](docs/screenshots/landing.png)
 
-## Problem
-
-A small service business loses time on every job before any work starts. A customer asks for a price, the owner replies by hand, and the customer can still cancel at no cost. When a customer does not show up, the owner has no deposit to cover the lost slot. After the job, the owner must chase the balance.
-
-QuoteFlow gives each business one booking link. The customer describes the job in their own words, sees a price, and pays a deposit through PayPal. The owner sees the booking, requests the balance after the job, and refunds a cancelled booking with one button.
-
-## Features
-
 **For the customer**
 
-- AI quote assistant: Gemini reads a plain sentence such as "3 bedroom house, need it tomorrow" and fills in the quote. The customer can check and change every option.
-- Booking agent: the customer can book the whole visit by chat. The agent asks for what is missing, prices the job, and opens a PayPal order for the customer to approve.
-- Itemized quote, arrival time selection, and an e-signature.
-- PayPal deposit of 25% of the total (minimum $10), with a receipt that shows the PayPal order number.
-- A balance page at `/pay/<booking id>` that reads like an invoice.
+- **AI quote:** Gemini reads a sentence such as "3 bedroom house, need it tomorrow" and fills in the quote. The customer can change every option.
+- **Booking agent:** the customer books the whole visit by chat, checks a summary, and approves the payment in PayPal.
+- **Deposit:** 25% of the total (minimum $10) through PayPal, with a receipt.
 
 **For the owner**
 
-- A dashboard with upcoming visits, deposits received, balances due, and the booking link.
-- New bookings appear without a page reload (server-sent events).
-- Request the balance after the job. Cancel a booking and refund the deposit through PayPal.
-- Edit the base price, unit price, and add-ons, with a live preview of the customer page.
+- **Dashboard:** visits, deposits, and balances. New bookings appear without a page reload.
+- **Balance and refund:** request the balance after the job, or cancel and refund the deposit through PayPal.
+- **Prices:** edit the price list with a live preview of the customer page.
 
 | Customer booking page | Owner dashboard |
 |---|---|
@@ -79,20 +105,27 @@ The customer sees a card with the amount, the date, and their details, and appro
 
 ## Tech stack
 
-React, TypeScript, Vite, and Tailwind in the browser. Express on Node.js 24 on the server, on Render. Supabase for the database and owner sign-in. PayPal Orders and Payments APIs. Gemini 3.5 Flash-Lite (free tier) with structured output for the AI quote assistant and tool calls for the booking agent, with per-IP and daily limits on calls.
+| Part | Technology |
+|---|---|
+| Browser | React, TypeScript, Vite, Tailwind |
+| Server | Express on Node.js 24, hosted on Render |
+| Data and owner sign-in | Supabase |
+| Payments | PayPal Orders API and Payments API |
+| AI | Gemini 3.5 Flash-Lite (free tier), with per-IP and daily limits |
 
 ## Run locally
 
-Requires Node.js 24 or newer (the server runs the shared TypeScript pricing code directly).
+Requires Node.js 24 or newer.
 
 ```sh
 npm install
 cp .env.example .env    # optional: fill in keys (see below)
 npm run server          # API on http://localhost:8787
-npm run dev             # app on http://localhost:5173 (proxies /api to the server)
+npm run dev             # app on http://localhost:5173
+npm test                # server tests
 ```
 
-Every key is optional. Without one, that part runs in a local fallback:
+Every key is optional. Without one, that part uses a local fallback:
 
 | Variable | Without it |
 |---|---|
@@ -102,36 +135,8 @@ Every key is optional. Without one, that part runs in a local fallback:
 | `SUPABASE_PUBLISHABLE_KEY` | The dashboard opens without sign-in |
 | `DEMO_OWNER_PASSWORD` | No "Use the demo account" button |
 
-To keep data in Supabase, create a project and run [`supabase/schema.sql`](supabase/schema.sql) once in its SQL Editor (run it again after pulling schema changes; it is safe to repeat).
-
-With sign-in on, `/dashboard` asks owners to sign in or create an account. A new account gets its own booking page at `/b/<business-name>`.
-
-Pages: `/` overview, `/b/sparkle-co` customer booking page, `/dashboard` owner dashboard, `/pay/<booking id>` balance payment, `/privacy` what the demo stores and sends to Google.
-
-The AI uses the free tier of the Gemini API. The Gemini terms require paid use for visitors in the EEA, Switzerland, and the UK, so the server turns the AI off there. The booking form still works.
-
-## Testing with the PayPal sandbox
-
-Sandbox payments use test money. You need a PayPal sandbox **Personal** account to pay. The demo dashboard is shared, so use a fake name and email address.
-
-**Sandbox buyer account** (test money only):
-
-- Email: `sb-5ppaf53646428@personal.example.com`
-- Password: `JLJJXx%3`
-
-1. Open <https://quoteflow-2vql.onrender.com/b/sparkle-co>.
-2. Type a job description into the AI box, or set the options by hand.
-3. Choose a date and an arrival time, then enter a name, an email address, and a signature.
-4. Accept the terms and pay the deposit with the sandbox buyer account.
-5. Open <https://quoteflow-2vql.onrender.com/dashboard> and select **Use the demo account**. The booking is in the bookings list.
-6. Select **Request balance**, open the link, and pay the balance. The booking changes to paid in full.
-7. On a different booking, select **Cancel and refund**. The server refunds the deposit through PayPal.
-
-To test the booking agent, select **Or book the whole visit by chat** on the booking page. Describe the job, give a date, an arrival window, a name, and an email, then approve the deposit on the card.
-
-Run the server tests with `npm test`.
-
-To run this with your own keys, create a sandbox app in the [PayPal Developer Dashboard](https://developer.paypal.com/) under Apps & Credentials, and put its keys in `.env`.
+- **PayPal keys:** create a sandbox app in the [PayPal Developer Dashboard](https://developer.paypal.com/) under Apps & Credentials.
+- **Supabase:** create a project and run [`supabase/schema.sql`](supabase/schema.sql) once in its SQL Editor.
 
 ## What changed since October 1, 2026
 

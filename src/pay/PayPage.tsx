@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, Lock, ShieldCheck } from "lucide-react";
-import { PaymentButtons } from "@/components/PaymentButtons";
+import { Check, Loader2, ShieldCheck } from "lucide-react";
+import { PaymentButtons, PaymentNotice } from "@/components/PaymentButtons";
 import { ApiError } from "@/lib/api";
 import { parseDateSlot } from "@/lib/business";
-import { paymentNotice, usePublicConfig } from "@/lib/config";
+import { usePublicConfig } from "@/lib/config";
 import { formatMoney } from "@/lib/pricing";
 import { createBalanceOrder, getPayView, payBalance, type ApprovedPayment, type PayView } from "@/lib/store";
 
@@ -149,12 +149,7 @@ export function PayPage({ id }: { id: string }) {
           {/* Pay */}
           {due && config && (
             <div className="border-t border-line px-6 py-5 space-y-3">
-              {paymentNotice(config) && (
-                <div className="bg-[#FFF4CC] text-[#6B4E00] text-xs font-bold px-3 py-2 rounded-[10px] flex gap-2 items-center">
-                  <Lock className="w-[15px] h-[15px]" />
-                  {paymentNotice(config)}
-                </div>
-              )}
+              <PaymentNotice config={config} />
               {payment ? (
                 <div role="status" className="space-y-3">
                   {saving ? (
