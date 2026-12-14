@@ -34,7 +34,7 @@ JLJJXx%3
 **As the business owner (optional)**
 
 1. Open the [dashboard](https://quoteflow-2vql.onrender.com/dashboard) and select **Use the demo account**. It needs no password.
-2. Select **Request balance**, open the link, and pay with the same test buyer account. The booking changes to paid in full.
+2. Select **Request balance**, then **Copy pay link**. Open the link in a new tab and pay with the same test buyer account. The booking changes to paid in full.
 3. On a different booking, select **Cancel and refund**. The server refunds the deposit through PayPal.
 
 In the EEA, Switzerland, and the UK the AI is off, because the Gemini free tier does not cover them. Set the form options by hand there.
